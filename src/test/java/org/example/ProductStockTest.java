@@ -11,17 +11,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * JUnit 5 tests for ProductStock.
- * يغطي: الإنشاء، addStock, reserve/release, shipReserved, removeDamaged,
- * isReorderNeeded, updateReorderThreshold, updateMaxCapacity.
- */
+
 @DisplayName("ProductStock core behavior tests")
 class ProductStockTest {
 
     private ProductStock stock;
 
-    // ---------- Lifecycle methods ----------
 
     @BeforeAll
     static void beforeAll() {
@@ -30,7 +25,6 @@ class ProductStockTest {
 
     @BeforeEach
     void setUp() {
-        // هذا الـ object الأساسي اللي بنشتغل عليه في معظم التستات
         stock = new ProductStock("P-100", "WH-1-A3", 10, 3, 100);
         System.out.println(">> @BeforeEach - New ProductStock created");
     }
@@ -45,7 +39,6 @@ class ProductStockTest {
         System.out.println(">> @AfterAll - Runs once after all tests");
     }
 
-    // ---------- Constructor tests ----------
 
     @Nested
     @DisplayName("Construction tests")
@@ -107,12 +100,11 @@ class ProductStockTest {
             );
 
             assertThrows(IllegalArgumentException.class, () ->
-                    new ProductStock("P", "LOC", 11, 0, 10)  // initialOnHand > maxCapacity
+                    new ProductStock("P", "LOC", 11, 0, 10)
             );
         }
     }
 
-    // ---------- addStock tests ----------
 
     @ParameterizedTest
     @ValueSource(ints = {1, 5, 90})
@@ -135,16 +127,14 @@ class ProductStockTest {
     @Test
     @DisplayName("addStock cannot exceed maxCapacity (boundary error)")
     void addStockBeyondCapacity() {
-        // onHand = 10, maxCapacity = 100 -> نضيف 91 = 101 > 100
         assertThrows(IllegalStateException.class, () -> stock.addStock(91));
     }
 
-    // ---------- reserve & releaseReservation tests ----------
+
 
     @Test
     @DisplayName("reserve decreases available and increases reserved")
     void reserveValidAmount() {
-        // onHand = 10, reserved = 0, available = 10
         stock.reserve(4);
 
         assertAll(
@@ -169,7 +159,7 @@ class ProductStockTest {
     @Test
     @DisplayName("releaseReservation decreases reserved correctly")
     void releaseReservationValid() {
-        stock.reserve(5);        // reserved = 5
+        stock.reserve(5);
         stock.releaseReservation(3);
 
         assertAll(
@@ -181,22 +171,22 @@ class ProductStockTest {
     @Test
     @DisplayName("releaseReservation cannot release more than reserved")
     void releaseReservationTooMuch() {
-        stock.reserve(4);         // reserved = 4
+        stock.reserve(4);
         assertThrows(IllegalStateException.class, () -> stock.releaseReservation(5));
     }
 
-    // ---------- shipReserved tests ----------
+
 
     @Test
     @DisplayName("shipReserved reduces both onHand and reserved")
     void shipReservedValid() {
-        stock.reserve(6);    // onHand = 10, reserved = 6
+        stock.reserve(6);
         stock.shipReserved(4);
 
         assertAll(
-                () -> assertEquals(6, stock.getOnHand()),  // 10 - 4
-                () -> assertEquals(2, stock.getReserved()), // 6 - 4
-                () -> assertEquals(4, stock.getAvailable()) // 6 - 2
+                () -> assertEquals(6, stock.getOnHand()),
+                () -> assertEquals(2, stock.getReserved()),
+                () -> assertEquals(4, stock.getAvailable())
         );
     }
 
@@ -207,13 +197,13 @@ class ProductStockTest {
         assertThrows(IllegalStateException.class, () -> stock.shipReserved(4));
     }
 
-    // ---------- removeDamaged tests ----------
+
 
     @Test
     @DisplayName("removeDamaged reduces onHand and keeps invariants")
     void removeDamagedValid() {
-        stock.reserve(5);        // onHand = 10, reserved = 5
-        stock.removeDamaged(3);  // onHand → 7
+        stock.reserve(5);
+        stock.removeDamaged(3);
 
         assertAll(
                 () -> assertEquals(7, stock.getOnHand()),
@@ -227,13 +217,12 @@ class ProductStockTest {
         assertThrows(IllegalStateException.class, () -> stock.removeDamaged(11));
     }
 
-    // ---------- reorder logic tests ----------
+
 
     @Test
     @DisplayName("isReorderNeeded true when available < threshold")
     void reorderNeededWhenBelowThreshold() {
-        // threshold = 3, available = 10
-        stock.reserve(8);  // now available = 2 < 3
+        stock.reserve(8);
         assertTrue(stock.isReorderNeeded());
     }
 
@@ -243,7 +232,7 @@ class ProductStockTest {
         assertFalse(stock.isReorderNeeded());
     }
 
-    // ---------- updateReorderThreshold & updateMaxCapacity tests ----------
+
 
     @Test
     @DisplayName("updateReorderThreshold accepts valid values and rejects invalid ones")
@@ -252,7 +241,7 @@ class ProductStockTest {
         assertDoesNotThrow(() -> stock.updateReorderThreshold(50));
 
         assertThrows(IllegalArgumentException.class, () -> stock.updateReorderThreshold(-1));
-        assertThrows(IllegalArgumentException.class, () -> stock.updateReorderThreshold(101)); // > maxCapacity
+        assertThrows(IllegalArgumentException.class, () -> stock.updateReorderThreshold(101));
     }
 
     @Test
@@ -269,20 +258,20 @@ class ProductStockTest {
         stock.updateMaxCapacity(30);
 
         assertEquals(30, stock.getMaxCapacity());
-        assertEquals(30, stock.getReorderThreshold()); // تم ضبطها للـ maxCapacity الجديد
+        assertEquals(30, stock.getReorderThreshold());
     }
 
-    // ---------- Timeout example ----------
+
 
     @Test
-    @Timeout(1) // لازم يخلص خلال ثانية
+    @Timeout(1)
     @DisplayName("Simple operation with timeout")
     void simpleTimeoutTest() {
         stock.addStock(5);
         assertEquals(15, stock.getOnHand());
     }
 
-    // ---------- Disabled test (future feature) ----------
+
 
     @Test
     @Disabled("Future feature: multi-location stock handling")
